@@ -1,0 +1,14 @@
+import { Request, Response } from 'express';
+export declare function registerCustomerHandler(req: Request, res: Response): Promise<void>;
+export declare function registerDriverHandler(req: Request, res: Response): Promise<void>;
+export declare function customerLoginHandler(req: Request, res: Response): Promise<void>;
+export declare function driverLoginHandler(req: Request, res: Response): Promise<void>;
+export declare function adminLoginHandler(req: Request, res: Response): Promise<void>;
+export declare function unifiedLoginHandler(req: Request, res: Response): Promise<void>;
+export declare function refreshTokenHandler(req: Request, res: Response): Promise<void>;
+export declare function logoutHandler(req: Request, res: Response): Promise<void>;
+export declare function logoutAllHandler(req: Request, res: Response): Promise<void>;
+export declare function meHandler(req: Request, res: Response): Promise<void>;
+export declare function changePasswordHandler(req: Request, res: Response): Promise<void>;
+export declare function forgotPasswordHandler(req: Request, res: Response): Promise<void>;
+export declare function resetPasswordHandler(req: Request, res: Response): Promise<void>;

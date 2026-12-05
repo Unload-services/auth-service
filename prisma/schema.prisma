@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  DRIVER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum CustomerAccountType {
+  INDIVIDUAL
+  BUSINESS
+}
+
+enum VehicleType {
+  BIKE
+  VAN
+  PICKUP
+  MINI_TRUCK
+  BOX_TRUCK
+  FLATBED
+  CONTAINER_TRUCK
+}
+
+enum DriverVerificationStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum AdminLevel {
+  SUPER_ADMIN
+  OPERATIONS_ADMIN
+  FLEET_MANAGER
+  SUPPORT_ADMIN
+}
+
+enum AuthEventType {
+  REGISTER
+  LOGIN_SUCCESS
+  LOGIN_FAILED
+  TOKEN_REFRESH
+  TOKEN_REUSE_DETECTED
+  LOGOUT
+  LOGOUT_ALL
+  PASSWORD_CHANGED
+  PASSWORD_RESET_REQUESTED
+  PASSWORD_RESET_COMPLETED
+  ACCOUNT_LOCKED
+  DRIVER_VERIFICATION_UPDATED
+  ADMIN_INVITED
+  ACCOUNT_STATUS_UPDATED
+}
+
+model User {
+  id                  String        @id @default(uuid()) @db.Uuid
+  email               String        @db.VarChar(255)
+  phone               String?       @db.VarChar(32)
+  passwordHash        String        @map("password_hash")
+  role                UserRole
+  status              AccountStatus @default(ACTIVE)
+  isEmailVerified     Boolean       @default(false) @map("is_email_verified")
+  isPhoneVerified     Boolean       @default(false) @map("is_phone_verified")
+  failedLoginAttempts Int           @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?     @map("locked_until")
+  lastLoginAt         DateTime?     @map("last_login_at")
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  customerProfile     CustomerProfile?
+  driverProfile       DriverProfile?
+  adminProfile        AdminProfile?
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  auditLogs           AuthAuditLog[]
+
+  @@unique([email, role])
+  @@unique([phone, role])
+  @@index([role, status])
+  @@index([email])
+  @@map("users")
+}
+
+model CustomerProfile {
+  id                   String              @id @default(uuid()) @db.Uuid
+  userId               String              @unique @map("user_id") @db.Uuid
+  fullName             String              @map("full_name") @db.VarChar(150)
+  companyName          String?             @map("company_name") @db.VarChar(200)
+  accountType          CustomerAccountType @default(INDIVIDUAL) @map("account_type")
+  defaultPickupAddress String?             @map("default_pickup_address") @db.VarChar(500)
+  city                 String?             @db.VarChar(100)
+  state                String?             @db.VarChar(100)
+  postalCode           String?             @map("postal_code") @db.VarChar(30)
+  country              String?             @db.VarChar(100)
+  taxId                String?             @map("tax_id") @db.VarChar(64)
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("customer_profiles")
+}
+
+model DriverProfile {
+  id                 String                   @id @default(uuid()) @db.Uuid
+  userId             String                   @unique @map("user_id") @db.Uuid
+  fullName           String                   @map("full_name") @db.VarChar(150)
+  licenseNumber      String                   @unique @map("license_number") @db.VarChar(64)
+  licenseState       String?                  @map("license_state") @db.VarChar(100)
+  licenseExpiry      DateTime                 @map("license_expiry")
+  vehicleType        VehicleType              @map("vehicle_type")
+  vehiclePlateNumber String                   @unique @map("vehicle_plate_number") @db.VarChar(32)
+  vehicleCapacityKg  Int?                     @map("vehicle_capacity_kg")
+  verificationStatus DriverVerificationStatus @default(PENDING) @map("verification_status")
+  verifiedAt         DateTime?                @map("verified_at")
+  verifiedByAdminId  String?                  @map("verified_by_admin_id") @db.Uuid
+  rejectionReason    String?                  @map("rejection_reason") @db.VarChar(500)
+  isAvailable        Boolean                  @default(false) @map("is_available")
+  createdAt          DateTime                 @default(now()) @map("created_at")
+  updatedAt          DateTime                 @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([verificationStatus, isAvailable])
+  @@map("driver_profiles")
+}
+
+model AdminProfile {
+  id               String     @id @default(uuid()) @db.Uuid
+  userId           String     @unique @map("user_id") @db.Uuid
+  fullName         String     @map("full_name") @db.VarChar(150)
+  department       String?    @db.VarChar(100)
+  adminLevel       AdminLevel @default(SUPPORT_ADMIN) @map("admin_level")
+  permissions      String[]   @default([])
+  createdByAdminId String?    @map("created_by_admin_id") @db.Uuid
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admin_profiles")
+}
+
+model RefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash") @db.VarChar(128)
+  familyId          String    @map("family_id") @db.Uuid
+  userAgent         String?   @map("user_agent") @db.VarChar(500)
+  ipAddress         String?   @map("ip_address") @db.VarChar(64)
+  deviceId          String?   @map("device_id") @db.VarChar(128)
+  expiresAt         DateTime  @map("expires_at")
+  revokedAt         DateTime? @map("revoked_at")
+  replacedByTokenId String?   @map("replaced_by_token_id") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(128)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model AuthAuditLog {
+  id        String        @id @default(uuid()) @db.Uuid
+  userId    String?       @map("user_id") @db.Uuid
+  role      UserRole?
+  event     AuthEventType
+  ipAddress String?       @map("ip_address") @db.VarChar(64)
+  userAgent String?       @map("user_agent") @db.VarChar(500)
+  metadata  Json?
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([event, createdAt])
+  @@map("auth_audit_logs")
+}

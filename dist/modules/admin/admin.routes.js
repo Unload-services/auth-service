@@ -1,0 +1,20 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const client_1 = require("@prisma/client");
+const auth_1 = require("../../middleware/auth");
+const validate_1 = require("../../middleware/validate");
+const response_1 = require("../../utils/response");
+const admin_controller_1 = require("./admin.controller");
+const admin_schema_1 = require("./admin.schema");
+const router = (0, express_1.Router)();
+router.use(auth_1.authenticate, (0, auth_1.authorizeRoles)(client_1.UserRole.ADMIN));
+router.get('/profile', (0, response_1.asyncHandler)(admin_controller_1.getAdminProfileHandler));
+router.post('/admins', (0, auth_1.requireAdminLevel)(client_1.AdminLevel.SUPER_ADMIN), (0, validate_1.validateRequest)({ body: admin_schema_1.createAdminSchema }), (0, response_1.asyncHandler)(admin_controller_1.createAdminHandler));
+router.get('/users', (0, validate_1.validateRequest)({ query: admin_schema_1.listUsersQuerySchema }), (0, response_1.asyncHandler)(admin_controller_1.listUsersHandler));
+router.patch('/users/:userId/status', (0, validate_1.validateRequest)({ params: admin_schema_1.userIdParamSchema, body: admin_schema_1.updateAccountStatusSchema }), (0, response_1.asyncHandler)(admin_controller_1.updateUserStatusHandler));
+router.get('/drivers/pending', (0, response_1.asyncHandler)(admin_controller_1.listPendingDriversHandler));
+router.patch('/drivers/:userId/verification', (0, auth_1.requireAdminLevel)(client_1.AdminLevel.SUPER_ADMIN, client_1.AdminLevel.OPERATIONS_ADMIN, client_1.AdminLevel.FLEET_MANAGER), (0, validate_1.validateRequest)({ params: admin_schema_1.userIdParamSchema, body: admin_schema_1.verifyDriverSchema }), (0, response_1.asyncHandler)(admin_controller_1.verifyDriverHandler));
+router.get('/audit-logs', (0, validate_1.validateRequest)({ query: admin_schema_1.listAuditLogsQuerySchema }), (0, response_1.asyncHandler)(admin_controller_1.listAuditLogsHandler));
+exports.default = router;
+//# sourceMappingURL=admin.routes.js.map

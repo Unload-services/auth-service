@@ -1,0 +1,31 @@
+import { UpdateCustomerProfileInput } from './customer.schema';
+export declare function getCustomerProfile(userId: string): Promise<{
+    id: string;
+    email: string;
+    phone: string | null;
+    role: import(".prisma/client").$Enums.UserRole;
+    status: import(".prisma/client").$Enums.AccountStatus;
+    isEmailVerified: boolean;
+    isPhoneVerified: boolean;
+    lastLoginAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+    customerProfile: import(".prisma/client").CustomerProfile | null;
+    driverProfile: import(".prisma/client").DriverProfile | null;
+    adminProfile: import(".prisma/client").AdminProfile | null;
+}>;
+export declare function updateCustomerProfile(userId: string, input: UpdateCustomerProfileInput): Promise<{
+    id: string;
+    email: string;
+    phone: string | null;
+    role: import(".prisma/client").$Enums.UserRole;
+    status: import(".prisma/client").$Enums.AccountStatus;
+    isEmailVerified: boolean;
+    isPhoneVerified: boolean;
+    lastLoginAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+    customerProfile: import(".prisma/client").CustomerProfile | null;
+    driverProfile: import(".prisma/client").DriverProfile | null;
+    adminProfile: import(".prisma/client").AdminProfile | null;
+}>;
